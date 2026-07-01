@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edit Arena — Press Start</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#000}
+  body{font-family:"Space Grotesk",sans-serif;cursor:pointer;user-select:none}
+  /* scaled up a touch so there's room to drift without showing edges */
+  .bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#000;
+    transform:scale(1.1);transform-origin:center;will-change:transform;
+    transition:transform .45s cubic-bezier(.22,.61,.36,1)}
+
+  .hint{position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:10;
+    font-size:13px;letter-spacing:.08em;color:rgba(255,255,255,.75);
+    text-shadow:0 0 10px rgba(0,0,0,.8);animation:pulse 1.6s ease-in-out infinite;pointer-events:none}
+  @keyframes pulse{0%,100%{opacity:.45}50%{opacity:.9}}
+  .hint.go{opacity:0;transition:opacity .2s}
+  @media (prefers-reduced-motion:reduce){.hint{animation:none}.bg{transition:none}}
+</style>
+</head>
+<body>
+  <video class="bg" id="bg" autoplay muted playsinline></video>
+  <div class="hint" id="hint">click or press any key</div>
+
+<script>
+const VIDEO_FILE = "intro.mp4";  // your file, sitting in public/
+const IDLE_END   = 8.2;          // loop the idle (TV + PRESS START) up to here
+const BLACK_AT   = 8.6;          // once the cut-to-black lands, enter the arena
+const GO_TO      = "/";          // your arena (public/index.html)
+const DRIFT      = 30;           // how far it slides toward the cursor, in px
+
+const bg = document.getElementById("bg");
+const hint = document.getElementById("hint");
+bg.src = VIDEO_FILE;
+let launched = false;
+
+bg.addEventListener("timeupdate", () => {
+  if (!launched) {
+    if (bg.currentTime >= IDLE_END) bg.currentTime = 0;   // loop idle only
+  } else {
+    if (bg.currentTime >= BLACK_AT) go();                 // black is up -> leave
+  }
+});
+
+// parallax: slide the wall toward the cursor
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!reduce) {
+  document.addEventListener("mousemove", (e) => {
+    if (launched) return;
+    const nx = (e.clientX / window.innerWidth  - 0.5) * 2;   // -1 .. 1
+    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+    bg.style.transform = `translate3d(${nx*DRIFT}px, ${ny*DRIFT}px, 0) scale(1.1)`;
+  });
+}
+
+function launch(){
+  if (launched) return;
+  launched = true;
+  hint.classList.add("go");
+  bg.style.transform = "translate3d(0,0,0) scale(1.1)";   // recenter for the transition
+  bg.currentTime = IDLE_END;
+  bg.play();
+  setTimeout(go, 2500);
+}
+let gone = false;
+function go(){ if (gone) return; gone = true; window.location.href = GO_TO; }
+
+document.body.addEventListener("click", launch);
+document.addEventListener("keydown", launch);
+</script>
+</body>
+</html>

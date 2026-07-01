@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edit Arena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#131519; --panel:#1A1D24; --card:#1F232B; --card-hover:#252A34;
+    --line:#2C313C; --text:#EAECEF; --muted:#888F9C;
+    --gold:#E9B949; --gold-soft:rgba(233,185,73,.14);
+    --urgent:#F2603C; --urgent-soft:rgba(242,96,60,.14);
+    --silver:#C7CDD6; --bronze:#C08552; --closed:#6B7280;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --disp:"Space Grotesk",sans-serif;
+    --body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    --r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--body);
+    -webkit-font-smoothing:antialiased;min-height:100vh}
+
+  /* top bar */
+  .bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;
+    justify-content:space-between;padding:18px 28px;
+    background:rgba(19,21,25,.82);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:12px;font-family:var(--disp);
+    font-weight:700;font-size:19px;letter-spacing:.02em}
+  .mark{width:18px;height:18px;background:var(--gold);border-radius:3px;
+    box-shadow:0 0 18px var(--gold-soft)}
+  .brand small{font-family:var(--mono);font-weight:400;font-size:11px;
+    color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .btn{font-family:var(--disp);font-weight:500;font-size:14px;cursor:pointer;
+    border:none;border-radius:10px;padding:11px 18px;transition:.16s}
+  .btn-gold{background:var(--gold);color:#1a1500}
+  .btn-gold:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .btn-ghost:hover{background:var(--card);border-color:var(--muted)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none}
+  .btn-block{width:100%;justify-content:center}
+
+  /* layout */
+  .wrap{max-width:1080px;margin:0 auto;padding:40px 28px 80px}
+  .head{display:flex;align-items:baseline;gap:14px;margin-bottom:26px}
+  .head h1{font-family:var(--disp);font-size:26px;font-weight:700;letter-spacing:-.01em}
+  .count{font-family:var(--mono);font-size:12px;color:var(--gold);
+    background:var(--gold-soft);padding:4px 10px;border-radius:20px;letter-spacing:.04em}
+
+  /* grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:20px;display:flex;flex-direction:column;gap:14px;transition:.18s;
+    animation:rise .5s cubic-bezier(.2,.7,.3,1) backwards}
+  .card:hover{background:var(--card-hover);border-color:#3a4150;transform:translateY(-2px)}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1}}
+
+  .pill{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);
+    font-size:11px;letter-spacing:.08em;text-transform:uppercase;align-self:flex-start}
+  .dot{width:7px;height:7px;border-radius:50%}
+  .pill.live{color:var(--gold)} .pill.live .dot{background:var(--gold);animation:pulse 1.6s infinite}
+  .pill.over{color:var(--closed)} .pill.over .dot{background:var(--closed)}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--gold-soft)}50%{box-shadow:0 0 0 6px transparent}}
+
+  .ctitle{font-family:var(--disp);font-size:18px;font-weight:500;line-height:1.25}
+
+  /* the signature: timecode + draining timeline bar */
+  .tc{font-family:var(--mono);font-size:30px;font-weight:400;letter-spacing:.02em;
+    color:var(--text);font-variant-numeric:tabular-nums}
+  .tc.urgent{color:var(--urgent)}
+  .tc-label{font-family:var(--mono);font-size:10px;color:var(--muted);
+    letter-spacing:.12em;text-transform:uppercase;margin-bottom:5px}
+  .track{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+  .fill{height:100%;background:var(--gold);border-radius:2px;transition:width 1s linear}
+  .fill.urgent{background:var(--urgent)}
+
+  .medals{display:flex;gap:6px;margin-top:2px}
+  .chip{width:11px;height:11px;border-radius:50%}
+  .g{background:var(--gold)} .s{background:var(--silver)} .b{background:var(--bronze)}
+
+  /* states */
+  .state{text-align:center;padding:70px 20px;color:var(--muted)}
+  .state .big{font-family:var(--disp);font-size:20px;color:var(--text);margin-bottom:8px}
+  .spinner{width:26px;height:26px;border:2px solid var(--line);border-top-color:var(--gold);
+    border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 16px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* modal */
+  .scrim{position:fixed;inset:0;background:rgba(8,9,12,.7);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;z-index:40;padding:20px}
+  .scrim.show{display:flex;animation:fade .2s}
+  @keyframes fade{from{opacity:0}}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    width:100%;max-width:440px;padding:26px;animation:pop .24s cubic-bezier(.2,.7,.3,1)}
+  @keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}}
+  .mhead{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+  .mhead h2{font-family:var(--disp);font-size:19px;font-weight:700}
+  .mhead .sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:4px}
+  .x{background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;
+    line-height:1;padding:2px 6px;border-radius:6px}
+  .x:hover{color:var(--text);background:var(--card)}
+  label.fld{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);
+    letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+  input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);
+    border-radius:10px;padding:13px 14px;color:var(--text);font-family:var(--body);
+    font-size:15px;outline:none;transition:.15s}
+  input[type=text]:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+  .hint{font-size:13px;color:var(--muted);margin:12px 0 18px}
+
+  /* drop zone */
+  .drop{border:1.5px dashed var(--line);border-radius:12px;padding:28px 16px;
+    text-align:center;cursor:pointer;transition:.16s;margin-bottom:6px}
+  .drop:hover,.drop.over{border-color:var(--gold);background:var(--gold-soft)}
+  .drop .ic{font-size:26px;margin-bottom:8px;opacity:.7}
+  .drop .t{font-family:var(--disp);font-size:14px}
+  .drop .h{font-size:12px;color:var(--muted);margin-top:4px}
+  .picked{font-family:var(--mono);font-size:13px;color:var(--gold);
+    word-break:break-all;margin:10px 0 16px}
+  .status{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:14px;min-height:16px}
+  .status.err{color:var(--urgent)} .status.ok{color:var(--gold)}
+
+  /* toast */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:13px 20px;font-family:var(--mono);font-size:13px;z-index:60;opacity:0;
+    transition:.3s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.ok{border-color:var(--gold);color:var(--gold)}
+  .toast.err{border-color:var(--urgent);color:var(--urgent)}
+
+  @media (max-width:560px){.wrap{padding:28px 18px 60px}.bar{padding:16px 18px}
+    .head h1{font-size:22px}.brand small{display:none}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><span class="mark"></span> Edit Arena <small>beta</small></div>
+    <button class="btn btn-gold" onclick="openCreate()">+ New battle</button>
+  </header>
+
+  <main class="wrap">
+    <div class="head">
+      <h1>Active battles</h1>
+      <span class="count" id="count">—</span>
+    </div>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <!-- create modal -->
+  <div class="scrim" id="createScrim">
+    <div class="modal">
+      <div class="mhead">
+        <div><h2>New battle</h2><div class="sub">editors get 2 hours</div></div>
+        <button class="x" onclick="closeCreate()">&times;</button>
+      </div>
+      <label class="fld" for="title">Battle name</label>
+      <input type="text" id="title" placeholder="e.g. 90-second anime AMV" maxlength="80"
+             onkeydown="if(event.key==='Enter')doCreate()">
+      <p class="hint">The clock starts the moment you create it. Two hours to cut, then voting opens.</p>
+      <button class="btn btn-gold btn-block" id="createBtn" onclick="doCreate()">Create battle</button>
+      <div class="status" id="createStatus"></div>
+    </div>
+  </div>
+
+  <!-- submit modal -->
+  <div class="scrim" id="submitScrim">
+    <div class="modal">
+      <div class="mhead">
+        <div><h2 id="subTitle">Submit your edit</h2><div class="sub" id="subTime">—</div></div>
+        <button class="x" onclick="closeSubmit()">&times;</button>
+      </div>
+      <div class="drop" id="drop">
+        <div class="ic">⬆</div>
+        <div class="t">Choose your video</div>
+        <div class="h">or drag it here · mp4, mov</div>
+        <input type="file" id="file" accept="video/*" hidden>
+      </div>
+      <div class="picked" id="picked"></div>
+      <button class="btn btn-gold btn-block" id="uploadBtn" onclick="doSubmit()" disabled>Upload edit</button>
+      <div class="status" id="subStatus"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+// ── config ──────────────────────────────────────────────
+// Stand-in until real login is wired up. This is the test user that
+// already exists in your `users` table, so the FK + submission insert pass.
+const TEST_USER = "fcceaa78-a9ca-4b16-b9ce-20c3abddfe54";
+
+let rooms = [];        // latest room data
+let activeRoom = null; // room being submitted to
+
+// ── load + render rooms ─────────────────────────────────
+async function loadRooms(){
+  const grid = document.getElementById("grid");
+  grid.innerHTML = `<div class="state"><div class="spinner"></div>Loading battles…</div>`;
+  try{
+    const r = await fetch("/api/challenges");
+    const data = await r.json();
+    if(!data.success) throw new Error(data.error || "failed to load");
+    rooms = data.challenges || [];
+    render();
+  }catch(e){
+    grid.innerHTML = `<div class="state"><div class="big">Couldn't reach the server</div>
+      Make sure the backend is running, then refresh.</div>`;
+  }
+}
+
+function render(){
+  const grid = document.getElementById("grid");
+  const live = rooms.filter(r => new Date(r.deadline) > new Date()).length;
+  document.getElementById("count").textContent = live + " live";
+
+  if(rooms.length === 0){
+    grid.innerHTML = `<div class="state"><div class="big">No battles running</div>
+      Create the first one and drop the clock on everybody.</div>`;
+    return;
+  }
+
+  grid.innerHTML = rooms.map((room,i) => {
+    const over = new Date(room.deadline) <= new Date();
+    return `<div class="card" style="animation-delay:${i*55}ms">
+      <span class="pill ${over?'over':'live'}"><span class="dot"></span>${over?'Closed':'Live'}</span>
+      <div class="ctitle">${esc(room.title)}</div>
+      <div>
+        <div class="tc-label">${over?'time up':'time left'}</div>
+        <div class="tc" data-deadline="${room.deadline}" data-created="${room.created_at}">--:--:--</div>
+      </div>
+      <div class="track"><div class="fill" data-deadline="${room.deadline}" data-created="${room.created_at}"></div></div>
+      ${over
+        ? `<button class="btn btn-ghost btn-block" disabled>Voting opens soon</button>`
+        : `<button class="btn btn-gold btn-block" onclick='openSubmit(${room.id})'>Submit your edit</button>`}
+      <div class="medals"><span class="chip g"></span><span class="chip s"></span><span class="chip b"></span></div>
+    </div>`;
+  }).join("");
+  tick(); // paint timecodes immediately
+}
+
+// ── ticking timecodes + draining bars ───────────────────
+function fmt(ms){
+  if(ms<0) ms=0;
+  const s=Math.floor(ms/1000), h=Math.floor(s/3600),
+        m=Math.floor(s%3600/60), ss=s%60;
+  const p=n=>String(n).padStart(2,"0");
+  return `${p(h)}:${p(m)}:${p(ss)}`;
+}
+function tick(){
+  const now=Date.now();
+  document.querySelectorAll(".tc[data-deadline]").forEach(el=>{
+    const left=new Date(el.dataset.deadline)-now;
+    el.textContent=fmt(left);
+    el.classList.toggle("urgent", left>0 && left<600000); // <10 min
+  });
+  document.querySelectorAll(".fill[data-deadline]").forEach(el=>{
+    const dl=new Date(el.dataset.deadline)-now;
+    const total=new Date(el.dataset.deadline)-new Date(el.dataset.created);
+    const frac=total>0?Math.max(0,Math.min(1,dl/total)):0;
+    el.style.width=(frac*100)+"%";
+    el.classList.toggle("urgent", dl>0 && dl<600000);
+  });
+  // keep the submit modal's clock fresh
+  if(activeRoom){
+    const left=new Date(activeRoom.deadline)-now;
+    const t=document.getElementById("subTime");
+    if(t) t.textContent = left>0 ? "time left  "+fmt(left) : "this battle has closed";
+  }
+}
+setInterval(tick,1000);
+
+// ── create battle ───────────────────────────────────────
+function openCreate(){ show("createScrim"); setTimeout(()=>document.getElementById("title").focus(),50); }
+function closeCreate(){ hide("createScrim"); document.getElementById("title").value=""; setStatus("createStatus",""); }
+
+async function doCreate(){
+  const title=document.getElementById("title").value.trim();
+  if(!title){ setStatus("createStatus","Give it a name first.","err"); return; }
+  const btn=document.getElementById("createBtn");
+  btn.disabled=true; setStatus("createStatus","Creating…");
+  try{
+    const r=await fetch("/api/challenges",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({title})
+    });
+    const data=await r.json();
+    if(!data.success) throw new Error(data.error||"could not create");
+    closeCreate(); toast("Battle created","ok"); loadRooms();
+  }catch(e){ setStatus("createStatus",e.message,"err"); }
+  finally{ btn.disabled=false; }
+}
+
+// ── submit edit (the real two-step upload) ──────────────
+function openSubmit(id){
+  activeRoom=rooms.find(r=>r.id===id);
+  document.getElementById("subTitle").textContent="Submit to: "+activeRoom.title;
+  document.getElementById("picked").textContent="";
+  document.getElementById("file").value="";
+  document.getElementById("uploadBtn").disabled=true;
+  setStatus("subStatus","");
+  show("submitScrim"); tick();
+}
+function closeSubmit(){ hide("submitScrim"); activeRoom=null; }
+
+const drop=document.getElementById("drop"), fileInput=document.getElementById("file");
+drop.onclick=()=>fileInput.click();
+fileInput.onchange=()=>pick(fileInput.files[0]);
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>{ if(e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); });
+
+let chosen=null;
+function pick(f){
+  if(!f) return;
+  chosen=f;
+  document.getElementById("picked").textContent="▸ "+f.name;
+  document.getElementById("uploadBtn").disabled=false;
+  setStatus("subStatus","");
+}
+
+async function doSubmit(){
+  if(!chosen||!activeRoom) return;
+  const btn=document.getElementById("uploadBtn");
+  btn.disabled=true;
+  const ext=(chosen.name.split(".").pop()||"mp4").toLowerCase();
+
+  try{
+    // step 1 — ask the backend for a signed upload link
+    setStatus("subStatus","Requesting upload link…");
+    const r=await fetch("/api/generate-upload-url",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({userId:TEST_USER,challengeId:activeRoom.id,fileType:ext})
+    });
+    const data=await r.json();
+    if(!data.success) throw new Error(data.error||"backend refused the upload");
+
+    // step 2 — send the file straight to Cloudflare with that link
+    setStatus("subStatus","Uploading your edit…");
+    let put;
+    try{
+      put=await fetch(data.uploadUrl,{method:"PUT",body:chosen});
+    }catch(net){
+      throw new Error("Upload blocked — set CORS on your R2 bucket (see note).");
+    }
+    if(!put.ok) throw new Error("Storage rejected the file ("+put.status+")");
+
+    setStatus("subStatus","Edit submitted ✓","ok");
+    toast("Edit submitted","ok");
+    setTimeout(closeSubmit,1200);
+  }catch(e){
+    setStatus("subStatus",e.message,"err");
+  }finally{ btn.disabled=false; }
+}
+
+// ── tiny helpers ────────────────────────────────────────
+function show(id){ document.getElementById(id).classList.add("show"); }
+function hide(id){ document.getElementById(id).classList.remove("show"); }
+function setStatus(id,msg,cls=""){ const e=document.getElementById(id); e.textContent=msg; e.className="status "+cls; }
+function esc(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+let toastT;
+function toast(msg,cls=""){ const t=document.getElementById("toast"); t.textContent=msg;
+  t.className="toast show "+cls; clearTimeout(toastT); toastT=setTimeout(()=>t.className="toast "+cls,2600); }
+
+// close modals on backdrop click / Esc
+document.querySelectorAll(".scrim").forEach(s=>s.addEventListener("click",e=>{ if(e.target===s) s.classList.remove("show"); }));
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") document.querySelectorAll(".scrim").forEach(s=>s.classList.remove("show")); });
+
+loadRooms();
+</script>
+</body>
+</html>

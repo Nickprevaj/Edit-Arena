@@ -4,7 +4,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createClient } from '@supabase/supabase-js';
 import 'dotenv/config';
 
-    // ... the rest of your existing route code
+    // ... the rest of the existing route code
 const app = express();
 app.use(express.json());
 app.use(express.static('public')); // Serves  frontend files automaticall
@@ -29,7 +29,7 @@ const supabase = createClient(
 app.post('/api/generate-upload-url', async (req, res) => {
     console.log("  THE BACKEND IS RUNNING MY NEW CODE!!! ");
 
-    // ... the rest of your existing route code
+    // ... the rest of the existing route code
   try {
     const { userId, challengeId, fileType } = req.body;
     
@@ -92,11 +92,11 @@ app.post('/api/generate-upload-url', async (req, res) => {
   }
 });
 
-// --- VOTING ENDPOINT ---
+// VOTING ENDPOINT 
 app.post('/api/vote', async (req, res) => {
   const { submissionId } = req.body;
 
-  // Validation check: Make sure they actually sent an ID
+  // Validation check: Make sure user actually sent an ID
   if (!submissionId) {
     return res.status(400).json({ success: false, error: 'submissionId is required' });
   }
@@ -113,7 +113,7 @@ app.post('/api/vote', async (req, res) => {
 
     const currentVotes = currentData.vote_count || 0;
 
-    // 2. Increment the value locally and write it back
+    // 2. Increment the value locally, write it back
     const { data, error: updateError } = await supabase
       .from('submissions')
       .update({ vote_count: currentVotes + 1 })
@@ -139,7 +139,7 @@ app.post('/api/challenges', async (req, res) => {
       return res.status(400).json({ success: false, error: 'title is required' });
     }
 
-    // Global clock: this room's deadline is 2 hours from right now
+    // Global clock: room's deadline is 2 hours from "right now"
     const deadline = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
 
     const { data, error } = await supabase
@@ -161,7 +161,7 @@ app.post('/api/challenges', async (req, res) => {
 });
 
 
-// --- LIST ALL CHALLENGES (ROOMS) ---
+// LIST ALL CHALLENGES (ROOMS) 
 app.get('/api/challenges', async (req, res) => {
   try {
     const { data, error } = await supabase
